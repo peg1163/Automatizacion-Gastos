@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    container_name: gastos-telegram-mvp
+    env_file:
+      - .env
+    volumes:
+      - ./storage:/app/storage
+      - ./logs:/app/logs
+      - ./state:/app/state
+      - ./credentials:/app/credentials:ro
+    restart: unless-stopped
+

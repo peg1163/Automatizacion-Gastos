@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+credentials/*.json
+logs/*.log
+state/*.json
+storage/
+
