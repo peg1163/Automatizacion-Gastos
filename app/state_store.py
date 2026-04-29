@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from app.models import PendingReceipt
+from app.models import PendingExpenseConfirmation, PendingReceipt
 
 
 def _utc_now_iso() -> str:
@@ -25,6 +25,8 @@ class TelegramStateStore:
             "last_update_id": None,
             "processed_messages": {},
             "pending_receipts": {},
+            "selected_accounts": {},
+            "pending_confirmations": {},
         }
 
     def _ensure_state_file(self) -> None:
@@ -120,3 +122,73 @@ class TelegramStateStore:
                 pending_receipts.pop(self._pending_key(chat_id, None), None)
             pending_receipts.pop(str(chat_id), None)
             self._write_state(state)
+
+    def set_pending_confirmation(
+        self, confirmation: PendingExpenseConfirmation
+    ) -> None:
+        with self._lock:
+            state = self._read_state()
+            confirmations: dict[str, Any] = state.setdefault("pending_confirmations", {})
+            confirmations[self._pending_key(confirmation.chat_id, confirmation.sender_id)] = (
+                confirmation.to_dict()
+            )
+            self._write_state(state)
+
+    def get_pending_confirmation(
+        self,
+        chat_id: int,
+        sender_id: int | None,
+    ) -> PendingExpenseConfirmation | None:
+        state = self._read_state()
+        confirmations = state.get("pending_confirmations", {})
+        confirmation = confirmations.get(self._pending_key(chat_id, sender_id))
+        if not confirmation and sender_id is not None:
+            confirmation = confirmations.get(self._pending_key(chat_id, None))
+        if not confirmation:
+            return None
+        return PendingExpenseConfirmation.from_dict(confirmation)
+
+    def clear_pending_confirmation(self, chat_id: int, sender_id: int | None) -> None:
+        with self._lock:
+            state = self._read_state()
+            confirmations: dict[str, Any] = state.setdefault("pending_confirmations", {})
+            confirmations.pop(self._pending_key(chat_id, sender_id), None)
+            if sender_id is not None:
+                confirmations.pop(self._pending_key(chat_id, None), None)
+            self._write_state(state)
+
+    def set_selected_account(
+        self,
+        chat_id: int,
+        sender_id: int | None,
+        account_id: str,
+        account_name: str,
+    ) -> None:
+        with self._lock:
+            state = self._read_state()
+            selected_accounts: dict[str, Any] = state.setdefault("selected_accounts", {})
+            selected_accounts[self._pending_key(chat_id, sender_id)] = {
+                "account_id": account_id,
+                "account_name": account_name,
+                "updated_at": _utc_now_iso(),
+            }
+            self._write_state(state)
+
+    def get_selected_account(
+        self,
+        chat_id: int,
+        sender_id: int | None,
+    ) -> tuple[str, str] | None:
+        state = self._read_state()
+        selected_accounts = state.get("selected_accounts", {})
+        selected = selected_accounts.get(self._pending_key(chat_id, sender_id))
+        if not selected and sender_id is not None:
+            selected = selected_accounts.get(self._pending_key(chat_id, None))
+        if not selected:
+            return None
+
+        account_id = str(selected.get("account_id") or "").strip()
+        account_name = str(selected.get("account_name") or "").strip()
+        if not account_id or not account_name:
+            return None
+        return account_id, account_name

@@ -20,9 +20,9 @@ class AppConfig:
     project_root: Path
     telegram_bot_token: str
     openai_api_key: str
-    google_application_credentials: Path
-    google_sheets_spreadsheet_id: str
-    google_sheets_worksheet_name: str
+    supabase_url: str
+    supabase_key: str
+    supabase_user_id: str
     storage_dir: Path
     log_level: str
     openai_model: str
@@ -46,9 +46,9 @@ class AppConfig:
         required_keys = [
             "TELEGRAM_BOT_TOKEN",
             "OPENAI_API_KEY",
-            "GOOGLE_APPLICATION_CREDENTIALS",
-            "GOOGLE_SHEETS_SPREADSHEET_ID",
-            "GOOGLE_SHEETS_WORKSHEET_NAME",
+            "SUPABASE_URL",
+            "SUPABASE_KEY",
+            "SUPABASE_USER_ID",
             "STORAGE_DIR",
             "LOG_LEVEL",
         ]
@@ -61,11 +61,9 @@ class AppConfig:
             project_root=project_root,
             telegram_bot_token=os.environ["TELEGRAM_BOT_TOKEN"],
             openai_api_key=os.environ["OPENAI_API_KEY"],
-            google_application_credentials=_resolve_path(
-                project_root, os.environ["GOOGLE_APPLICATION_CREDENTIALS"]
-            ),
-            google_sheets_spreadsheet_id=os.environ["GOOGLE_SHEETS_SPREADSHEET_ID"],
-            google_sheets_worksheet_name=os.environ["GOOGLE_SHEETS_WORKSHEET_NAME"],
+            supabase_url=os.environ["SUPABASE_URL"],
+            supabase_key=os.environ["SUPABASE_KEY"],
+            supabase_user_id=os.environ["SUPABASE_USER_ID"],
             storage_dir=_resolve_path(project_root, os.environ["STORAGE_DIR"]),
             log_level=os.environ["LOG_LEVEL"].upper(),
             openai_model=os.getenv("OPENAI_MODEL", "gpt-5.4-mini"),
@@ -80,7 +78,7 @@ class AppConfig:
                 os.getenv("PENDING_RECEIPT_TTL_SECONDS", "600")
             ),
             extraction_min_confidence=float(
-                os.getenv("EXTRACTION_MIN_CONFIDENCE", "0.50")
+                os.getenv("EXTRACTION_MIN_CONFIDENCE", "0.15")
             ),
         )
 

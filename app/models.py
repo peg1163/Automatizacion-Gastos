@@ -18,6 +18,11 @@ CATEGORIES = (
     "Otros",
 )
 
+MOVEMENT_TYPES = (
+    "Consumo",
+    "Ingreso",
+)
+
 
 def _clean_optional_string(value: Any) -> str | None:
     if value is None:
@@ -69,6 +74,8 @@ class PendingReceipt:
     file_unique_id: str | None
     attachment_kind: str
     created_at: str
+    selected_account_id: str | None = None
+    selected_account_name: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -89,6 +96,10 @@ class PendingReceipt:
             file_unique_id=_clean_optional_string(payload.get("file_unique_id")),
             attachment_kind=str(payload.get("attachment_kind", "photo")),
             created_at=str(payload["created_at"]),
+            selected_account_id=_clean_optional_string(payload.get("selected_account_id")),
+            selected_account_name=_clean_optional_string(
+                payload.get("selected_account_name")
+            ),
         )
 
 
@@ -104,6 +115,8 @@ class UserTextMetadata:
     raw_text: str
     payment_method: str
     user_description: str
+    account_id: str | None = None
+    account_name: str | None = None
 
 
 @dataclass(slots=True)
@@ -115,6 +128,7 @@ class ParsedExpense:
     tipo_comprobante: str | None
     numero_comprobante: str | None
     categoria: str
+    tipo_movimiento: str
     confianza_extraccion: float
     requiere_revision: bool
 
@@ -123,6 +137,12 @@ class ParsedExpense:
         categoria = _clean_optional_string(payload.get("categoria")) or "Otros"
         if categoria not in CATEGORIES:
             categoria = "Otros"
+
+        tipo_movimiento = (
+            _clean_optional_string(payload.get("tipo_movimiento")) or "Consumo"
+        )
+        if tipo_movimiento not in MOVEMENT_TYPES:
+            tipo_movimiento = "Consumo"
 
         confianza = _coerce_float(payload.get("confianza_extraccion"))
         if confianza is None:
@@ -139,82 +159,46 @@ class ParsedExpense:
                 payload.get("numero_comprobante")
             ),
             categoria=categoria,
+            tipo_movimiento=tipo_movimiento,
             confianza_extraccion=confianza,
             requiere_revision=bool(payload.get("requiere_revision", False)),
         )
 
 
 @dataclass(slots=True)
-class ExpenseRecord:
-    id_registro: str
-    fecha_registro: str
-    fecha_consumo: str | None
-    comercio: str | None
-    monto: float | None
-    moneda: str | None
-    categoria: str
-    medio_pago: str
-    descripcion_usuario: str
-    tipo_comprobante: str | None
-    numero_comprobante: str | None
-    confianza_extraccion: float
-    requiere_revision: bool
-    image_path: str
-    telegram_message_id: int
-    telegram_user_id: int | None
-    telegram_username: str | None
-    telegram_full_name: str | None
-
-    @staticmethod
-    def headers() -> list[str]:
-        return [
-            "id_registro",
-            "fecha_registro",
-            "fecha_consumo",
-            "comercio",
-            "monto",
-            "moneda",
-            "categoria",
-            "medio_pago",
-            "descripcion_usuario",
-            "tipo_comprobante",
-            "numero_comprobante",
-            "confianza_extraccion",
-            "requiere_revision",
-            "image_path",
-            "telegram_message_id",
-            "telegram_user_id",
-            "telegram_username",
-            "telegram_full_name",
-        ]
-
-    def to_row(self) -> list[Any]:
-        return [
-            self.id_registro,
-            self.fecha_registro,
-            self.fecha_consumo or "",
-            self.comercio or "",
-            self.monto if self.monto is not None else "",
-            self.moneda or "",
-            self.categoria,
-            self.medio_pago,
-            self.descripcion_usuario,
-            self.tipo_comprobante or "",
-            self.numero_comprobante or "",
-            self.confianza_extraccion,
-            self.requiere_revision,
-            self.image_path,
-            self.telegram_message_id,
-            self.telegram_user_id if self.telegram_user_id is not None else "",
-            self.telegram_username or "",
-            self.telegram_full_name or "",
-        ]
-
-
-@dataclass(slots=True)
 class ReceiptSubmission:
     source_message: IncomingTelegramMessage
     user_text: str
+    selected_account_id: str | None = None
+    selected_account_name: str | None = None
+
+
+@dataclass(slots=True)
+class PendingExpenseConfirmation:
+    chat_id: int
+    sender_id: int | None
+    source_message_id: int
+    summary_message: str
+    expense_payload: dict[str, Any]
+    created_at: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, Any]) -> "PendingExpenseConfirmation":
+        return cls(
+            chat_id=int(payload["chat_id"]),
+            sender_id=(
+                int(payload["sender_id"])
+                if payload.get("sender_id") not in (None, "")
+                else None
+            ),
+            source_message_id=int(payload["source_message_id"]),
+            summary_message=str(payload.get("summary_message", "")),
+            expense_payload=dict(payload.get("expense_payload") or {}),
+            created_at=str(payload["created_at"]),
+        )
 
 
 def to_relative_path(value: Path, project_root: Path) -> str:

@@ -151,6 +151,7 @@ class TelegramHandler:
         chat_id: int,
         text: str,
         reply_to_message_id: int | None = None,
+        reply_markup: dict[str, Any] | None = None,
     ) -> None:
         payload: dict[str, Any] = {
             "chat_id": chat_id,
@@ -158,6 +159,8 @@ class TelegramHandler:
         }
         if reply_to_message_id is not None:
             payload["reply_to_message_id"] = reply_to_message_id
+        if reply_markup is not None:
+            payload["reply_markup"] = reply_markup
 
         response = self.session.post(
             f"{self.base_url}/sendMessage",

@@ -3,8 +3,8 @@ from app.file_storage import FileStorage
 from app.logging_utils import configure_logging
 from app.openai_parser import OpenAIExpenseParser
 from app.orchestrator import ExpenseOrchestrator
-from app.sheets_writer import GoogleSheetsWriter
 from app.state_store import TelegramStateStore
+from app.supabase_writer import SupabaseExpenseWriter
 from app.telegram_handler import TelegramHandler
 
 
@@ -26,10 +26,10 @@ def main() -> None:
         api_key=config.openai_api_key,
         model=config.openai_model,
     )
-    sheets_writer = GoogleSheetsWriter(
-        credentials_path=config.google_application_credentials,
-        spreadsheet_id=config.google_sheets_spreadsheet_id,
-        worksheet_name=config.google_sheets_worksheet_name,
+    supabase_writer = SupabaseExpenseWriter(
+        supabase_url=config.supabase_url,
+        supabase_key=config.supabase_key,
+        fixed_user_id=config.supabase_user_id,
     )
 
     orchestrator = ExpenseOrchestrator(
@@ -37,7 +37,7 @@ def main() -> None:
         telegram_handler=telegram_handler,
         file_storage=file_storage,
         openai_parser=openai_parser,
-        sheets_writer=sheets_writer,
+        supabase_writer=supabase_writer,
         state_store=state_store,
     )
     orchestrator.run_forever()

@@ -8,6 +8,5 @@ services:
       - ./storage:/app/storage
       - ./logs:/app/logs
       - ./state:/app/state
-      - ./credentials:/app/credentials:ro
     restart: unless-stopped
 

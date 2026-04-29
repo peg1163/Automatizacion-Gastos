@@ -79,6 +79,8 @@ Reglas obligatorias:
 - numero_comprobante debe contener el correlativo visible o null.
 - categoria debe ser exactamente una de estas opciones:
   Alimentacion, Transporte, Salud, Hogar, Compras, Educacion, Servicios, Trabajo, Entretenimiento, Otros.
+- tipo_movimiento debe ser exactamente "Consumo" o "Ingreso".
+- Usa "Ingreso" solo si hay evidencia clara de dinero que entra (abono, deposito, pago recibido, sueldo, transferencia recibida). En caso de duda usa "Consumo".
 - confianza_extraccion debe ser un numero entre 0 y 1.
 - requiere_revision debe ser true si la imagen es borrosa, hay ambiguedad, faltan datos clave o la confianza es menor a 0.85.
 
@@ -135,6 +137,10 @@ Texto del usuario: "{user_text}"
                             "Otros",
                         ],
                     },
+                    "tipo_movimiento": {
+                        "type": "string",
+                        "enum": ["Consumo", "Ingreso"],
+                    },
                     "confianza_extraccion": {
                         "type": "number",
                         "minimum": 0,
@@ -150,6 +156,7 @@ Texto del usuario: "{user_text}"
                     "tipo_comprobante",
                     "numero_comprobante",
                     "categoria",
+                    "tipo_movimiento",
                     "confianza_extraccion",
                     "requiere_revision",
                 ],
